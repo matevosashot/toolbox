@@ -26,7 +26,10 @@ from toolbox.machine import get_hostname
 from toolbox.telesend_data import _md_escape, _resolve_chat_id
 
 DEFAULT_CONFIG_PATH = "~/.claude/claude_notify_hook.json"
-DEFAULTS = {"threshold": 60, "exclude_dirs": [], "chat": "claude"}
+# Notification types that are NOT real input requests: idle_prompt fires after
+# Claude has been idle ~60s (e.g. after finishing), auth_success is informational.
+DEFAULTS = {"threshold": 60, "exclude_dirs": [], "chat": "claude",
+            "ignore_types": ["idle_prompt", "auth_success"]}
 
 
 def _start_file(session_id):
@@ -48,7 +51,8 @@ def _read_state(session_id):
 
 def load_config(args):
     """Merge defaults <- config file <- CLI flags."""
-    cfg = {"threshold": DEFAULTS["threshold"], "exclude_dirs": [], "chat": DEFAULTS["chat"]}
+    cfg = {"threshold": DEFAULTS["threshold"], "exclude_dirs": [], "chat": DEFAULTS["chat"],
+           "ignore_types": list(DEFAULTS["ignore_types"])}
     path = os.path.expanduser(args.config or DEFAULT_CONFIG_PATH)
     try:
         with open(path, encoding="utf-8") as fh:
@@ -60,6 +64,8 @@ def load_config(args):
                 cfg["chat"] = str(file_cfg["chat"])
             if isinstance(file_cfg.get("exclude_dirs"), list):
                 cfg["exclude_dirs"] = [str(d) for d in file_cfg["exclude_dirs"]]
+            if isinstance(file_cfg.get("ignore_types"), list):
+                cfg["ignore_types"] = [str(t) for t in file_cfg["ignore_types"]]
     except (OSError, ValueError):
         pass
     if args.threshold is not None:
@@ -67,7 +73,19 @@ def load_config(args):
     if args.chat:
         cfg["chat"] = args.chat
     cfg["exclude_dirs"] = cfg["exclude_dirs"] + list(args.exclude or [])
+    if args.ignore_type:
+        cfg["ignore_types"] = list(args.ignore_type)
     return cfg
+
+
+def notification_type(data):
+    """Type of a Notification hook payload (falls back to the message text)."""
+    ntype = data.get("notification_type")
+    if ntype:
+        return ntype
+    if "waiting for your input" in (data.get("message") or "").lower():
+        return "idle_prompt"
+    return ""
 
 
 def is_excluded(cwd, exclude_dirs):
@@ -170,6 +188,9 @@ def _parse_args(argv):
     p.add_argument("--exclude", action="append", metavar="DIR",
                    help="skip sessions whose cwd is DIR or inside it (repeatable; "
                         "added to the config file's exclude_dirs)")
+    p.add_argument("--ignore-type", action="append", metavar="TYPE",
+                   help="Notification types 'notify' ignores (repeatable; replaces the "
+                        "default idle_prompt, auth_success)")
     p.add_argument("--chat", default=None, metavar="NAME",
                    help="telegram chat shortcut or id (default 'claude')")
     p.add_argument("--config", default=None, metavar="PATH",
@@ -196,6 +217,14 @@ def _run(args):
         return
     if args.mode == "stop" and data.get("stop_hook_active"):
         return
+    if args.mode == "notify":
+        try:  # last payload, for debugging which notification types arrive
+            with open("/tmp/claude_notify_last.json", "w") as fh:
+                json.dump(data, fh)
+        except OSError:
+            pass
+        if notification_type(data) in cfg["ignore_types"]:
+            return
     try:
         with open(path) as fh:
             start = json.load(fh)

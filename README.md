@@ -269,7 +269,7 @@ Claude Code hook that sends a Telegram message (via the `claude` chat by default
 |----------|--------------------|-----------|
 | `start`  | `UserPromptSubmit` | Records the time of your last message (`/tmp/claude_start_<session_id>`). |
 | `stop`   | `Stop`             | Notifies if the turn took longer than the threshold (default 60 s). |
-| `notify` | `Notification`     | Always notifies: Claude is waiting for you. |
+| `notify` | `Notification`     | Notifies when Claude needs you (permission prompt, question). Ignores `idle_prompt` (Claude idle after finishing) and `auth_success` by default. |
 | `statusline` | `statusLine`   | Saves Claude's cost and model to `/tmp/claude_state_<session_id>.json` (hooks don't receive them) and prints `<model> • $<cost>`. |
 
 Message (Telegram Markdown):
@@ -290,6 +290,7 @@ The cost is `this turn($session total)` as reported by Claude Code through the s
 |------|-----------|---------|---------|
 | `--threshold SECONDS` | `threshold` | `60` | Minimum turn duration for `stop`. |
 | `--exclude DIR` (repeatable) | `exclude_dirs` | none | Skip sessions whose cwd is `DIR` or inside it. Flag values are added to the file's list. |
+| `--ignore-type TYPE` (repeatable) | `ignore_types` | `idle_prompt`, `auth_success` | Notification types `notify` ignores; replaces the default list. |
 | `--chat NAME` | `chat` | `claude` | Chat shortcut or id (see `telesend-data --chat_id`). |
 | `--config PATH` | – | `~/.claude/claude_notify_hook.json` | Config file location. |
 
