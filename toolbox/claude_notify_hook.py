@@ -78,6 +78,21 @@ def load_config(args):
     return cfg
 
 
+def _log_notification(data, ntype, ignored):
+    """Append every Notification event to /tmp/claude_notify.log (for debugging)."""
+    try:
+        with open("/tmp/claude_notify.log", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({
+                "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "session": data.get("session_id"),
+                "type": ntype,
+                "message": data.get("message"),
+                "action": "ignored" if ignored else "sent",
+            }) + "\n")
+    except OSError:
+        pass
+
+
 def notification_type(data):
     """Type of a Notification hook payload (falls back to the message text)."""
     ntype = data.get("notification_type")
@@ -217,13 +232,11 @@ def _run(args):
         return
     if args.mode == "stop" and data.get("stop_hook_active"):
         return
+    ntype = notification_type(data) if args.mode == "notify" else ""
     if args.mode == "notify":
-        try:  # last payload, for debugging which notification types arrive
-            with open("/tmp/claude_notify_last.json", "w") as fh:
-                json.dump(data, fh)
-        except OSError:
-            pass
-        if notification_type(data) in cfg["ignore_types"]:
+        ignored = ntype in cfg["ignore_types"]
+        _log_notification(data, ntype, ignored)
+        if ignored:
             return
     try:
         with open(path) as fh:
@@ -239,7 +252,8 @@ def _run(args):
     state = _read_state(session_id)
     cost = fmt_cost(state.get("cost"), start.get("cost"))
     title, url = transcript_info(data.get("transcript_path", ""))
-    icon, label = ("✅", "") if args.mode == "stop" else ("⏳", "input needed")
+    icon, label = ("✅", "") if args.mode == "stop" else (
+        "⏳", "input needed (%s)" % ntype if ntype else "input needed")
     text = build_message(icon, label, title, cwd, session_id, elapsed, cost,
                          state.get("model", ""), url)
     asyncio.run(_send(cfg["chat"], text))

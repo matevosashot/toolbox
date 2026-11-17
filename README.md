@@ -269,7 +269,7 @@ Claude Code hook that sends a Telegram message (via the `claude` chat by default
 |----------|--------------------|-----------|
 | `start`  | `UserPromptSubmit` | Records the time of your last message (`/tmp/claude_start_<session_id>`). |
 | `stop`   | `Stop`             | Notifies if the turn took longer than the threshold (default 60 s). |
-| `notify` | `Notification`     | Notifies when Claude needs you (permission prompt, question). Ignores `idle_prompt` (Claude idle after finishing) and `auth_success` by default. |
+| `notify` | `Notification`     | Notifies when Claude needs you (permission prompt, question). Ignores `idle_prompt` (Claude idle after finishing) and `auth_success` by default. The message shows the type, e.g. `input needed (permission_prompt)`, and every event is logged to `/tmp/claude_notify.log` (time, session, type, message, sent/ignored). |
 | `statusline` | `statusLine`   | Saves Claude's cost and model to `/tmp/claude_state_<session_id>.json` (hooks don't receive them) and prints `<model> • $<cost>`. |
 
 Message (Telegram Markdown):
