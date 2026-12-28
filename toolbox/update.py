@@ -70,10 +70,16 @@ def is_newer(version, than):
 
 def _install_command():
     target = "git+" + REPO_URL
+    uv = shutil.which("uv") or shutil.which("uv", path=os.path.expanduser("~/.local/bin"))
+    if os.path.exists(os.path.join(sys.prefix, "uv-receipt.toml")):
+        # a `uv tool install`: only uv tool also links new commands into ~/.local/bin
+        if not uv:
+            raise UpdateError("installed with uv tool, but uv was not found")
+        return [uv, "tool", "upgrade", "toolbox"]
     if importlib.util.find_spec("pip"):
         return [sys.executable, "-m", "pip", "install", "--upgrade", target]
-    if shutil.which("uv"):
-        return ["uv", "pip", "install", "--python", sys.executable, "--upgrade", target]
+    if uv:
+        return [uv, "pip", "install", "--python", sys.executable, "--upgrade", target]
     raise UpdateError("neither pip nor uv is available for %s" % sys.executable)
 
 

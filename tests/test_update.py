@@ -1,6 +1,8 @@
 import contextlib
 import io
+import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -36,6 +38,14 @@ class UpgradeTest(UpdateTestCase):
             self.run.reset_mock()
             self.assertIn("0.9.1 -> 0.10.0", self.toolbox(option))
             self.assertEqual(self.run.call_args[0][0][-1], "git+" + update.REPO_URL)
+
+    def test_uv_tool_installation(self):
+        with tempfile.TemporaryDirectory() as prefix:
+            open(os.path.join(prefix, "uv-receipt.toml"), "w").close()
+            with mock.patch.object(sys, "prefix", prefix), \
+                    mock.patch.object(update.shutil, "which", lambda *a, **k: "/x/uv"):
+                self.toolbox("--upgrade")
+        self.assertEqual(self.run.call_args[0][0], ["/x/uv", "tool", "upgrade", "toolbox"])
 
     def test_same_commit_is_not_reinstalled(self):
         self.info["vcs_info"]["commit_id"] = "new"
