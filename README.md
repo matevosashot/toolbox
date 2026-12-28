@@ -17,6 +17,7 @@ A lightweight Python utility package for machine and git introspection.
   - `[teleserver](#teleserver)`
   - `[toolbox claude_notify_hook](#toolbox-claude_notify_hook)` — Claude Code Telegram notifications
   - `[claude_here](#claude_here)` — start Claude Code in a tmux window
+  - `[toolbox claude_sessions](#toolbox-claude_sessions)` — reopen Claude Code sessions after a kill or reboot
   - `[toolbox worker](#toolbox-worker)` — file-system task queue ([full docs](docs/tasker.md))
 - [Path utilities](#path-utilities)
   - `[get_versions()](#get_versionspath)`
@@ -328,6 +329,36 @@ claude_here training -- --model opus
 ```
 
 If a window with that name exists, `-2`, `-3`, … is added.
+
+---
+
+### `toolbox claude_sessions`
+
+Remembers the Claude Code sessions open in the tmux session `claude` and reopens them, each in its own window and directory with its conversation, after the tmux session was killed or the machine rebooted. Linux only.
+
+```bash
+toolbox claude_sessions install     # once per machine: save every minute, restore at boot
+toolbox claude_sessions restore     # after killing the tmux session by accident
+```
+
+| Command | Behaviour |
+|---------|-----------|
+| `list` | Shows the saved sessions: open, missing, closed, skipped. |
+| `restore [NAME...]` | Reopens the missing sessions, or only the named ones. Never opens a session twice. `--dry-run` only shows them; `--wait SECONDS` waits for directories on network storage. |
+| `skip NAME...` / `unskip NAME...` | Leaves sessions out of automatic restores, or includes them again. |
+| `forget NAME...` | Drops sessions that are not open from the list. |
+| `save` | Saves the open sessions (the timer runs this). |
+| `install` / `uninstall` | Adds or removes the systemd user units. |
+
+`NAME` is the session name or the start of its id (8+ characters).
+
+- **One session closed, others still open:** taken as deliberate. It is not reopened automatically; `restore NAME` brings it back.
+- **The whole tmux session gone:** the last list is kept, also if you start a new `claude` tmux session before restoring.
+- **What comes back:** the conversation, idle. An unfinished reply and background commands are lost, and so are extra `claude` flags (such as `--model`). Remote Control is turned on again if it was on.
+- Sessions opened less than a minute before the kill may not be saved yet.
+- For a restore at boot rather than at first login: `sudo loginctl enable-linger $USER`.
+
+The list is in `~/.local/state/toolbox/claude_sessions.json`.
 
 ---
 
