@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toolbox"
-version = "0.2.11"
+version = "0.2.12"
 description = "A collection of utility functions for machine and git info"
 requires-python = ">=3.8"
 dependencies = [
@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 toolbox = "toolbox._cli:main"
+claude_here = "toolbox.claude_here:main"
 
 [tool.setuptools]
 script-files = ["toolbox/pingservers", "toolbox/telesend", "toolbox/telesend-data", "toolbox/notify", "toolbox/actenv"]

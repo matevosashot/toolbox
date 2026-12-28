@@ -5,6 +5,7 @@ from toolbox.tasker.worker import main as _worker_main
 from toolbox.telesend_data import main as _telesend_data_main
 from toolbox.scripts import get_claude_cwd as _get_claude_cwd
 from toolbox.claude_notify_hook import main as _claude_notify_hook_main
+from toolbox.claude_here import main as _claude_here_main
 
 
 # Simple function commands: called with positional args and --key=value kwargs.
@@ -21,6 +22,7 @@ SUBCOMMANDS = {
     "worker": _worker_main,
     "telesend-data": _telesend_data_main,
     "claude_notify_hook": _claude_notify_hook_main,
+    "claude_here": _claude_here_main,
 }
 
 

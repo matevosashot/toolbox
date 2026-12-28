@@ -16,6 +16,7 @@ A lightweight Python utility package for machine and git introspection.
   - `[pingservers](#pingservers)`
   - `[teleserver](#teleserver)`
   - `[toolbox claude_notify_hook](#toolbox-claude_notify_hook)` — Claude Code Telegram notifications
+  - `[claude_here](#claude_here)` — start Claude Code in a tmux window
   - `[toolbox worker](#toolbox-worker)` — file-system task queue ([full docs](docs/tasker.md))
 - [Path utilities](#path-utilities)
   - `[get_versions()](#get_versionspath)`
@@ -312,6 +313,21 @@ The cost is `this turn($session total)` as reported by Claude Code through the s
 ```
 
 Requires `TELEGRAM_BOT_TOKEN` (see `toolbox.configs.telegram`). Running sessions need `/hooks` or a restart to pick up changes.
+
+---
+
+### `claude_here`
+
+Starts Claude Code for the current directory in a new window of the tmux session `claude` (created if missing), with Remote Control enabled, and shows the window. The window stays open when Claude exits. Also available as `toolbox claude_here`.
+
+```bash
+claude_here [<session_name>] [-- <extra claude args>]
+
+claude_here                        # named after the current directory
+claude_here training -- --model opus
+```
+
+If a window with that name exists, `-2`, `-3`, … is added.
 
 ---
 
