@@ -1,4 +1,4 @@
-"""Update toolbox from GitHub: ``toolbox --upgrade`` (or ``--update``)."""
+"""Version and updates of toolbox: ``toolbox --version``, ``--upgrade`` (or ``--update``)."""
 import importlib.util
 import json
 import os
@@ -94,3 +94,33 @@ def upgrade():
     if subprocess.run(command).returncode != 0:
         raise UpdateError("the update failed; see the output above")
     print("toolbox %s installed. Running services use it after a restart." % version)
+
+
+def _interactive():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def show_version():
+    """Print the version, check for a newer one and offer to install it."""
+    current = installed_version()
+    print("toolbox %s" % current, flush=True)
+    try:
+        version, _ = latest()
+    except UpdateError as exc:
+        print("toolbox: %s" % exc, file=sys.stderr)   # offline is not an error here
+        return
+    if not is_newer(version, current):
+        print("Up to date.")
+        return
+    print("Version %s is available." % version)
+    if editable_path() or not _interactive():
+        print("Update with: %s" % ("git -C %s pull" % editable_path() if editable_path()
+                                   else "toolbox --upgrade"))
+        return
+    try:
+        answer = input("Update now? [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    if answer.strip().lower() in ("y", "yes"):
+        upgrade()

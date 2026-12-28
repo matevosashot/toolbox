@@ -49,10 +49,11 @@ pip install -e .
 ### Updating
 
 ```bash
+toolbox --version     # show the version, check for a newer one and offer to install it
 toolbox --upgrade     # or --update: install the latest version from GitHub
 ```
 
-It updates the Python environment `toolbox` runs from, and does nothing if the latest commit is installed. An editable installation is left alone: update its checkout with `git pull`.
+`--version` only asks in a terminal; in scripts it prints what is available. `--upgrade` updates the Python environment `toolbox` runs from, and does nothing if the latest commit is installed. An editable installation is left alone: update its checkout with `git pull`.
 
 ## Functions
 

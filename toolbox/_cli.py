@@ -31,6 +31,7 @@ SUBCOMMANDS = {
 
 # Options of toolbox itself, given instead of a command.
 OPTIONS = {
+    "--version": _update.show_version,
     "--upgrade": _update.upgrade,
     "--update": _update.upgrade,
 }

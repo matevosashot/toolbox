@@ -58,5 +58,36 @@ class UpgradeTest(UpdateTestCase):
             self.toolbox("--upgrade")
 
 
+class VersionTest(UpdateTestCase):
+    def version(self, answer="", interactive=True):
+        with mock.patch.object(update, "_interactive", lambda: interactive), \
+                mock.patch("builtins.input", return_value=answer) as self.asked:
+            return self.toolbox("--version")
+
+    def test_yes_updates(self):
+        out = self.version("y")
+        self.assertTrue(out.startswith("toolbox 0.9.1\n"))
+        self.assertIn("Version 0.10.0 is available", out)
+        self.run.assert_called_once()
+
+    def test_anything_else_does_not(self):
+        for answer in ("", "n"):
+            self.version(answer)
+        self.run.assert_not_called()
+
+    def test_no_question_outside_a_terminal(self):
+        self.assertIn("toolbox --upgrade", self.version("y", interactive=False))
+        self.asked.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_no_question_when_up_to_date_or_offline(self):
+        with mock.patch.object(update, "latest", lambda: ("0.9.1", "x")):
+            self.assertIn("Up to date", self.version("y"))
+        with mock.patch.object(update, "latest", side_effect=update.UpdateError("offline")), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.version("y"), "toolbox 0.9.1\n")
+        self.asked.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
