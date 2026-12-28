@@ -1,5 +1,6 @@
 import sys
 import toolbox
+from toolbox import update as _update
 from toolbox.teleserver import main as _teleserver_main
 from toolbox.tasker.worker import main as _worker_main
 from toolbox.telesend_data import main as _telesend_data_main
@@ -28,6 +29,13 @@ SUBCOMMANDS = {
 }
 
 
+# Options of toolbox itself, given instead of a command.
+OPTIONS = {
+    "--upgrade": _update.upgrade,
+    "--update": _update.upgrade,
+}
+
+
 def _parse_args(raw):
     """Split raw CLI tokens into positional args and keyword kwargs."""
     args, kwargs = [], {}
@@ -43,9 +51,17 @@ def _parse_args(raw):
 def main():
     all_commands = {**COMMANDS, **SUBCOMMANDS}
 
+    if len(sys.argv) == 2 and sys.argv[1] in OPTIONS:
+        try:
+            OPTIONS[sys.argv[1]]()
+        except _update.UpdateError as exc:
+            sys.exit("toolbox: %s" % exc)
+        return
+
     if len(sys.argv) < 2 or sys.argv[1] not in all_commands:
         print("Usage: toolbox <command> [args...]")
         print(f"Commands: {', '.join(all_commands)}")
+        print(f"Options: {', '.join(OPTIONS)}")
         sys.exit(1)
 
     command = sys.argv[1]

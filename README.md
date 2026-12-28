@@ -46,6 +46,14 @@ or (for development)
 pip install -e .
 ```
 
+### Updating
+
+```bash
+toolbox --upgrade     # or --update: install the latest version from GitHub
+```
+
+It updates the Python environment `toolbox` runs from, and does nothing if the latest commit is installed. An editable installation is left alone: update its checkout with `git pull`.
+
 ## Functions
 
 ### `git_info(directory=None)`

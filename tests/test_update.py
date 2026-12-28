@@ -1,0 +1,62 @@
+import contextlib
+import io
+import sys
+import unittest
+from unittest import mock
+
+from toolbox import _cli, update
+
+
+class UpdateTestCase(unittest.TestCase):
+    """No network, nothing installed: GitHub and pip are replaced."""
+
+    def setUp(self):
+        self.run = mock.Mock(return_value=mock.Mock(returncode=0))
+        self.info = {"vcs_info": {"commit_id": "old"}}
+        for target, value in (("latest", lambda: ("0.10.0", "new")),
+                              ("installed_version", lambda: "0.9.1"),
+                              ("_direct_url", lambda: self.info)):
+            patcher = mock.patch.object(update, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(update.subprocess, "run", self.run)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def toolbox(self, *args):
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["toolbox", *args]), contextlib.redirect_stdout(out):
+            _cli.main()
+        return out.getvalue()
+
+
+class UpgradeTest(UpdateTestCase):
+    def test_both_spellings_install(self):
+        for option in ("--upgrade", "--update"):
+            self.run.reset_mock()
+            self.assertIn("0.9.1 -> 0.10.0", self.toolbox(option))
+            self.assertEqual(self.run.call_args[0][0][-1], "git+" + update.REPO_URL)
+
+    def test_same_commit_is_not_reinstalled(self):
+        self.info["vcs_info"]["commit_id"] = "new"
+        self.assertIn("up to date", self.toolbox("--upgrade"))
+        self.run.assert_not_called()
+
+    def test_editable_and_newer_installations_are_left_alone(self):
+        self.info = {"url": "file:///src/toolbox", "dir_info": {"editable": True}}
+        with self.assertRaisesRegex(SystemExit, "git -C /src/toolbox pull"):
+            self.toolbox("--upgrade")
+        self.info = {}
+        with mock.patch.object(update, "installed_version", lambda: "0.11.0"):
+            with self.assertRaisesRegex(SystemExit, "newer"):
+                self.toolbox("--upgrade")
+        self.run.assert_not_called()
+
+    def test_failed_install_is_an_error(self):
+        self.run.return_value.returncode = 1
+        with self.assertRaisesRegex(SystemExit, "failed"):
+            self.toolbox("--upgrade")
+
+
+if __name__ == "__main__":
+    unittest.main()
