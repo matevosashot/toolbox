@@ -18,6 +18,7 @@ A lightweight Python utility package for machine and git introspection.
   - `[toolbox claude_notify_hook](#toolbox-claude_notify_hook)` — Claude Code Telegram notifications
   - `[claude_here](#claude_here)` — start Claude Code in a tmux window
   - `[toolbox claude_sessions](#toolbox-claude_sessions)` — reopen Claude Code sessions after a kill or reboot
+  - `[sbash](#sbash)` — describe a command in words, review it, run it in your shell
   - `[toolbox worker](#toolbox-worker)` — file-system task queue ([full docs](docs/tasker.md))
 - [Path utilities](#path-utilities)
   - `[get_versions()](#get_versionspath)`
@@ -368,6 +369,52 @@ toolbox claude_sessions restore     # after killing the tmux session by accident
 - For a restore at boot rather than at first login: `sudo loginctl enable-linger $USER`.
 
 The list is in `~/.local/state/toolbox/claude_sessions.json`.
+
+---
+
+### `sbash`
+
+Smart bash: describe what you need, Claude suggests the command, you review it, and it runs in your current shell. Needs [Claude Code](https://claude.com/claude-code), logged in (no API key).
+
+```bash
+sbash list the running system services
+sbash copy all the images from here to ~/pictures
+sbash                              # asks for the request; nothing needs quoting
+sbash -b which service uses port 8080 and how do I restart it
+```
+
+**Setup**, once per machine: add the line to the end of `~/.zshrc` or `~/.bashrc` and open a new shell. If the file is shared between machines, put `command -v sbash >/dev/null &&` in front, for those without `sbash`.
+
+```bash
+eval "$(command sbash --init zsh)"     # or: --init bash
+```
+
+This defines a shell function. A program cannot run anything in the shell that started it, so without the function `sbash` only prints this line.
+
+| Key | Action |
+|-----|--------|
+| `Enter` | Runs the command in your shell: `cd`, `export`, aliases and `sudo` work as if you had typed it. It is added to the history. |
+| `e` | Edits the command in the line (in `$EDITOR` if it has several lines), then shows the keys again. |
+| `p` | Asks what to change and suggests again. Claude remembers the conversation and your edits. |
+| `q`, `Esc`, `Ctrl-C` | Cancels. Nothing runs. |
+
+| Option | Behaviour |
+|--------|-----------|
+| `-b`, `--allow-bash` | Lets Claude run commands to look at the system before it suggests one. Each of them is shown. |
+| `-m`, `--model MODEL` | Claude model. Default: `$SBASH_MODEL`, or `sonnet`. |
+
+Options go before the request.
+
+**What Claude can access**
+
+- **By default:** no tools, so it cannot read files or run commands. It gets your request, the names of the files in the current directory (up to 300, hidden ones included), and what Claude Code always adds: the path of the directory, the system, the shell, and the email of your Claude account. Your hooks, `CLAUDE.md`, MCP servers and skills are not loaded, and the conversation is not saved.
+- **With `-b`:** it can run commands, so it can also read files. It is told only to look, `sudo` is refused, and Claude Code's auto mode checks each command. This is not a sandbox: it can still write files. Your own permission rules are not loaded.
+
+**Good to know**
+
+- The shell reads your request first. Quote it, or run `sbash` alone, if it has `'`, `"`, `&`, `|`, `;`, `<`, `>`, `(`, `$`, `!`, `#` or a backtick; in bash also `*` and `?`.
+- The command runs inside a function, so variables made with `declare` or `typeset` are gone afterwards. `X=1` and `export X=1` stay.
+- A command that deletes or overwrites usually comes with a warning. The warning is written by Claude: read the command too.
 
 ---
 

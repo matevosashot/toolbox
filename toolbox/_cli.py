@@ -8,6 +8,7 @@ from toolbox.scripts import get_claude_cwd as _get_claude_cwd
 from toolbox.claude_notify_hook import main as _claude_notify_hook_main
 from toolbox.claude_here import main as _claude_here_main
 from toolbox.claude_sessions import main as _claude_sessions_main
+from toolbox.sbash import main as _sbash_main
 
 
 # Simple function commands: called with positional args and --key=value kwargs.
@@ -26,6 +27,7 @@ SUBCOMMANDS = {
     "claude_notify_hook": _claude_notify_hook_main,
     "claude_here": _claude_here_main,
     "claude_sessions": _claude_sessions_main,
+    "sbash": _sbash_main,
 }
 
 
